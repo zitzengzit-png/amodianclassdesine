@@ -1,0 +1,11 @@
+summing amplifier (inverting, R=10k), LM324
+V1 v1 0 AC 1
+V2 v2 0 AC 1
+VCC vcc 0 DC 12
+VEE vee 0 DC -12
+R11 v1 vn 10k
+R12 v2 vn 10k
+R13 vn out 10k
+XU1 0 vn out vcc vee LM324
+RL out 0 10k
+.END

@@ -1,0 +1,33 @@
+9th-order Butterworth LPF, MFB, f0=2kHz, LM324
+V1 in 0 AC 1
+VCC vcc 0 DC 12
+VEE vee 0 DC -12
+R01 in n0 8.2k
+C01 n0 0 10n
+XU1 o0 n0 o0 vcc vee LM324
+R11 o0 a1 7.5k
+R12 o1 a1 7.5k
+R13 a1 b1 3.9k
+C11 b1 o1 10n
+C12 a1 0 22n
+XU2 b1 0 o1 vcc vee LM324D
+R21 o1 a2 6.2k
+R22 o2 a2 6.2k
+R23 a2 b2 3.0k
+C21 b2 o2 10n
+C22 a2 0 33n
+XU3 b2 0 o2 vcc vee LM324AD
+R31 o2 a3 3.3k
+R32 o3 a3 3.3k
+R33 a3 b3 2.4k
+C31 b3 o3 10n
+C32 a3 0 82n
+XU4 b3 0 o3 vcc vee LM324N
+R41 o3 a4 1.2k
+R42 o4 a4 1.2k
+R43 a4 b4 750
+C41 b4 o4 10n
+C42 a4 0 680n
+XU5 b4 0 o4 vcc vee LM324AN
+RL o4 0 100k
+.END

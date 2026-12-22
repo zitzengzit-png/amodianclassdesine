@@ -1,0 +1,59 @@
+complete audio chain: preamp+summer+8th LPF+poweramp
+V1 vin 0 AC 1
+V2 noise 0 AC 1
+VCC vcc 0 DC 12
+VEE vee 0 DC -12
+CP11 vin p1 22u
+RP11 p1 n1 2k
+RP12 n1 po1 13.4k
+XU1 0 n1 po1 vcc vee LM324
+CP21 po1 p2 22u
+RP21 p2 n2 2k
+RP22 n2 po2 13.4k
+XU2 0 n2 po2 vcc vee LM324D
+CP31 po2 p3 22u
+RP31 p3 n3 2k
+RP32 n3 po3 13.4k
+XU3 0 n3 po3 vcc vee LM324AD
+RS1 po3 vn 10k
+RS2 noise vn 10k
+RS3 vn s_out 10k
+XU4 0 vn s_out vcc vee LM324N
+RF11 s_out a1 7.8k
+RF12 f1 a1 7.8k
+RF13 a1 b1 3.9k
+CF11 b1 f1 10n
+CF12 a1 0 20.79n
+XU5 b1 0 f1 vcc vee LM324AN
+RF21 f1 a2 6.62k
+RF22 f2 a2 6.62k
+RF23 a2 b2 3.31k
+CF21 b2 f2 10n
+CF22 a2 0 28.93n
+XU6 b2 0 f2 vcc vee LM324A
+RF31 f2 a3 4.42k
+RF32 f3 a3 4.42k
+RF33 a3 b3 2.21k
+CF31 b3 f3 10n
+CF32 a3 0 64.8n
+XU7 b3 0 f3 vcc vee LM324J
+RF41 f3 a4 1550
+RF42 f4 a4 1550
+RF43 a4 b4 776.3
+CF41 b4 f4 10n
+CF42 a4 0 525.43n
+XU8 b4 0 f4 vcc vee LM324M
+Rbias f4 0 100k
+Rg fb 0 1k
+Rf fb spk 19k
+XU9 f4 fb ob vcc vee LM324P
+Rup vcc qb1 2.2k
+DS1 qb1 ob 1N4148
+DS2 ob qb2 1N4148
+Rdn qb2 vee 2.2k
+Q1 vcc qb1 qe1 BD139
+Q2 vee qb2 qe2 BD140
+RE1 qe1 spk 0.22
+RE2 qe2 spk 0.22
+RSPK spk 0 8
+.END

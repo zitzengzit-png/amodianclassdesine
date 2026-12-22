@@ -1,0 +1,19 @@
+4 kHz Wien-bridge sine generator, LM324
+VCC vcc 0 DC 12
+VEE vee 0 DC -12
+Rg fb 0 10k
+Rf1 o m1 20k
+Rf2 m1 fb 6.8k
+RS o dn 47k
+D1 dn d1a 1N4148
+D2 d1a fb 1N4148
+D3 fb d2a 1N4148
+D4 d2a dn 1N4148
+Rw1 o x 3.9k
+Cw1 x vp 10n
+Rw2 vp 0 3.9k
+Cw2 vp 0 10n
+XU1 vp fb o vcc vee LM324
+XU2 buf o buf vcc vee LM324D
+RL buf 0 10k
+.END

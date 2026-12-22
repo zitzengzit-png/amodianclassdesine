@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.tmp
+*.log
+Thumbs.db
+desktop.ini

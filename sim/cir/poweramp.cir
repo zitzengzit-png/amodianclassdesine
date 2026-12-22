@@ -1,0 +1,18 @@
+power amplifier, LM324 + BD139/BD140, 8 ohm 0.5 W
+V1 in 0 AC 1
+VCC vcc 0 DC 12
+VEE vee 0 DC -12
+Rbias non 0 100k
+Rg fb 0 1k
+Rf fb out 19k
+XU1 non fb ob vcc vee LM324
+Rup vcc b1 2.2k
+D1 b1 ob 1N4148
+D2 ob b2 1N4148
+Rdn b2 vee 2.2k
+Q1 vcc b1 e1 BD139
+Q2 vee b2 e2 BD140
+RE1 e1 out 0.22
+RE2 e2 out 0.22
+RL out 0 8
+.END
