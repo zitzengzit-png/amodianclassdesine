@@ -254,7 +254,10 @@ for nid, n in list(m.nodes.items()):
     nm = net_name(find(nid))
     if nm in NODE:
         m.set_node(nid, NODE[nm][0], NODE[nm][1])
-        n['el'].attrib['Hidden'] = '1'
+        # keep the point visible (the simulator wants it) - just park its net-name
+        # label on top of the node so no stray marker shows up in the drawing
+        n['el'].attrib['Transformer-M20'] = '0'
+        n['el'].attrib['Transformer-M21'] = '0'
     else:
         print('WARN junction without node point', nid, nm)
 
@@ -375,19 +378,44 @@ for nt in m.nettexts:
             nm = net_name(find(l['a']))
             break
     if nm is None or nm not in LABEL_POS:
-        el.attrib['Hidden'] = '1'
         continue
     x, y = LABEL_POS[nm]
     mslib.write_mat(el, (1.0, 0.0, 0.0, 1.0, x, y))
     print('net label %-4s -> (%g, %g)' % (nm, x, y))
 
 # the SPICE importer adds tiny "virtual connector" symbols (net ports) for the
-# supply nets: move them onto their own connection point and hide their text
+# supply nets: move the ones with a connection point onto it, and park the two
+# floating (global) ones on top of the local ones (no stray text left behind).
+local_text = {}
+
+
+def conn_name_text(it):
+    for e in it.iter():
+        if e.attrib.get('Class') == 'CIITSymTextCompName' and e.attrib.get('Output'):
+            return e
+    return None
+
+
+def abs_mat(it, e):
+    par = {c: p for p in it.iter() for c in p}
+    chain = []
+    x = e
+    while x is not None:
+        chain.append(x)
+        x = par.get(x)
+    A = mslib.IDENT
+    for y in reversed(chain):
+        M = mslib.read_mat(y)
+        if M:
+            A = mslib.compose(A, M)
+    return A
+
+
+floating = []
 for it in m.objects:
     if it.attrib.get('Class') != 'CVirtualConnector':
         continue
     root = it.find('CVirtualConnector')
-    # the connection point (CODPinComp) this connector is attached to
     conn_ids = set(e.attrib['ID'] for e in it.iter()
                    if e.tag == 'Item' and e.attrib.get('Class') == 'CIITPinConnectorComp')
     node = None
@@ -395,39 +423,60 @@ for it in m.objects:
         if set(n['conns']) & conn_ids:
             node = n
             break
-    # absolute matrix of the connector's pin connector element
-    par = {c: p for p in it.iter() for c in p}
     target = None
     for e in it.iter():
         if e.attrib.get('Class') == 'CIITPinConnectorComp' and 'ptCenterX' in e.attrib:
             target = e
             break
+    te = conn_name_text(it)
     if node is not None and target is not None:
-        A = mslib.IDENT
-        chain = []
-        x = target
-        while x is not None:
-            chain.append(x)
-            x = par.get(x)
-        for e in reversed(chain):
-            M = mslib.read_mat(e)
-            if M:
-                A = mslib.compose(A, M)
+        A = abs_mat(it, target)
         px, py = mslib.apply_mat(A, float(target.attrib['ptCenterX']),
                                  float(target.attrib['ptCenterY']))
         dx, dy = node['x'] - px, node['y'] - py
         M = mslib.read_mat(root)
         if M is not None:
             mslib.write_mat(root, mslib.compose(M, mslib.ta(dx, dy)))
+        if te is not None:
+            At = abs_mat(it, te)
+            local_text[mslib.norm(te.attrib['Output'])] = (At[4], At[5])
         print('moved virtual connector %s by (%g, %g)' % (it.attrib.get('ID'), dx, dy))
     else:
-        print('floating virtual connector', it.attrib.get('ID'))
-    # the connector symbol itself is only a decoration - hide it (its pin stays)
-    for e in it.iter():
-        cls = e.attrib.get('Class')
-        if cls in ('CIITSymTextCompName', 'CODRectComp', 'CODLineComp') and 'Hidden' in e.attrib:
-            e.attrib['Hidden'] = '1'
+        floating.append(it)
+
+def shift_item(it, dx, dy):
+    """translate a raw object: the root matrix if it has one, else every
+    top-level matrix element (the importer writes flattened symbols)."""
+    root = it.find('CVirtualConnector')
+    T = mslib.ta(dx, dy)
+    if mslib.read_mat(root) is not None:
+        mslib.write_mat(root, mslib.compose(mslib.read_mat(root), T))
+        return
+    hits = []
+
+    def walk(e, has_mat):
+        for c in e:
+            if mslib.read_mat(c) is not None:
+                if not has_mat:
+                    hits.append(c)
+                walk(c, True)
+            else:
+                walk(c, has_mat)
+    walk(root, False)
+    for h in hits:
+        mslib.write_mat(h, mslib.compose(mslib.read_mat(h), T))
+
+
+for it in floating:
+    te = conn_name_text(it)
+    tgt = local_text.get(mslib.norm(te.attrib['Output'])) if te is not None else None
+    if tgt is None:
+        print('floating connector left in place', it.attrib.get('ID'))
+        continue
+    At = abs_mat(it, te)
+    dx, dy = tgt[0] - At[4], tgt[1] - At[5]
+    shift_item(it, dx, dy)
+    print('parked floating connector %s on the local one (%g, %g)' % (it.attrib.get('ID'), dx, dy))
 
 m.save(DST)
 print('written', DST)
-
