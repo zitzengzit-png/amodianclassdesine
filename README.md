@@ -92,7 +92,9 @@ Multisim 原理图生成流程：`sim/cir/*.cir` → `multisim.exe <cir>` 自动
    电源/地的“虚拟连接器”符号（`CVirtualConnector`）要整体平移（有 root 矩阵改 root，
    没有就平移各子元素），不要隐藏。
 5. **“检查 SPICE 网表”报错的三处导入器毛病**（`tools/ms14xml/fix_lines.py` + `spice_lines.py`
-   + `fixsim.py`，流程 `cw d` → `fix_lines.py` → `fixsim.py --res --stub --raw` → `cw c`）：
+   + `fixsim.py` + `fixmdl.py` + `rawmdl.py`，流程 `cw d` → `fix_lines.py` →
+   `fixsim.py --res --stub --raw` → `fixmdl.py --mdl --vtmpl --stub --nodrop --valsrc` →
+   `rawmdl.py` → `cw c`）：
    - 导入器把 `.SUBCKT` 整段压成**一行**（换行全变空格），Multisim 检查网表时把正文当节点名读
      → `Duplicate subckt node name '3'` / `Illegal node name found ':'` / `'is=1e-8'`。
      `fix_lines.py` 按 SPICE 语句重新断行。**换行必须是“真换行符”**：`ET.write` 会把换行写成
@@ -103,11 +105,24 @@ Multisim 原理图生成流程：`sim/cir/*.cir` → `multisim.exe <cir>` 自动
      `Expected ')' but instead found ')'` / 13 个电阻全部 “will be ignored”。`fixsim.py --res` 改回 `1/27`。
    - `VCC`/`VEE` 被导入器做成了 4 个 1 脚“网络名桩”（脚名 `Dummy_VR_Pin`、无符号、无模板、
      无参数），Multisim 拿它当自家 VCC/VEE 电源件去展开 → `Unknown symbol '+' used in
-     expression`（元素 `vvee`）。`fixsim.py --stub` 给这 4 个桩补上参数（`12.0` / `-12.0`）。
-     试过把每对桩合并成 1 个 2 脚源件 —— **Multisim 直接打不开文件**，别这么干。
-6. 电位器（前置输入 10 k、功放输入 10 k、振荡器输出 10 k）未画进原理图（导入器不支持电位器符号），
+     expression`（元素 `vvee`）。`fixmdl.py --stub` 把坐在轨道上的 2 个桩（x<100）改成真直
+     流源（模板 `v%p %t1 0 dc #1`，12 / −12），地面上的 2 个桩原样留着。
+     **别删元件**（哪怕只是个桩）——`Elements` 里少一个 `CiComponent`，Multisim 直接打不开文件。
+7. **运放模型文本必须在所有 ET 处理之后“原样写回”**：XML 属性规范化会把属性里的裸换行变成
+   空格，所以任何一次 ElementTree 读→写都会把 `.SUBCKT` 文本压平；压平后再想拆行就会把 `*`
+   注释粘到上一条卡上（`.MODEL MDTH D … CJO=10F * INPUT STAGE` → `Invalid parameter name '*|'`
+   / `Invalid expression 'mdth'`，所有二极管 `Unknown component parameter 'mdth'`）。
+   正确做法：`rawmdl.py` 在最后一步用导入原件（`f8_fresh`）里的原始文本按模型名整段替换回去
+   （4 个运放统一用 `LM124A__OPAMP__1`，LM324A_2 / LM224_6 两份换成同名同内容的副本）。
+8. **电压源模板里的 `+` 续行**：导入器的源模板是一行里夹着 SPICE 的 `+` 续行（`v%p %t1 %t2
+   dc #1 ac #3 #5 + distof1 …`），Multisim 把 `+` 丢进表达式求值器 → `Unable to interpret
+   '+' in expression`（`vv1`/`vvcc`/`vvee`）。`fixmdl.py --vtmpl` 把模板改写成单行无 `+`
+   （`v%p %t1 %t2 dc #1 ac #3`，正弦源保留 `sin(...)`）。
+   另外导入器把 `.cir` 里的 `V1 in 0 AC 1` 的**参数**错填成了 12V（DC），`fixmdl.py --valsrc`
+   改回 dc 0 / ac 1（图上左下角那个小标签跟着从 `12V` 变成 `AC 1`，其余图形逐像素不变）。
+9. 电位器（前置输入 10 k、功放输入 10 k、振荡器输出 10 k）未画进原理图（导入器不支持电位器符号），
    参数见报告。
-7. `sim/课程设计仿真.ms14` 是作者手画的文氏桥（排版参考用）。
+10. `sim/课程设计仿真.ms14` 是作者手画的文氏桥（排版参考用）。
 
 ## TODO（待办）
 
