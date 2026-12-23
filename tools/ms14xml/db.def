@@ -1,0 +1,6 @@
+LIBRARY Database.dll
+EXPORTS
+    ??0CCompressUtil@@QAE@XZ
+    ??1CCompressUtil@@UAE@XZ
+    ?compress@CCompressUtil@@QAE_NPBDKPAPADPAK@Z
+    ?uncompress@CCompressUtil@@QAE_NPBDKPAPADPAK@Z
