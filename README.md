@@ -100,9 +100,10 @@ Multisim 原理图生成流程：`sim/cir/*.cir` → `multisim.exe <cir>` 自动
      `fix_lines.py` 按 SPICE 语句重新断行。**换行必须是“真换行符”**：`ET.write` 会把换行写成
      XML 实体 `&#10;`，Multisim 不解码它 → 网表里出现字面量 `5&#10`、`.SUBCKT 缺 .ENDS`，
      所以 `fixsim.py --raw` 最后一步把 `&#10;` 还原成裸换行（原生文件里模型文本就是裸换行）。
-   - 电阻 `CiaParamList` 的可选槽（TEMP/TC1/TC2/TNOM）导入器写了 `0`（原生件是 `1` 和 `27`），
-     模板展开成 `.model vres%p r()` 空括号 → `Too many arguments for function 'r'` /
-     `Expected ')' but instead found ')'` / 13 个电阻全部 “will be ignored”。`fixsim.py --res` 改回 `1/27`。
+   - 电阻模板 `r%p %t1 %t2 #1 vres%p %v4?TEMP=#5…; .model vres%p r(%v6?TC1=#7…)` 展开后 Multisim
+     一律报 `Too many arguments for function 'r'` / `Expected ')' in function r`，13 个电阻全部
+     “will be ignored”。把可选槽改回原生件的 `1/27`（`fixsim.py --res`）**没用**；最终是把模板
+     尾部砍掉，只留 `r%p %t1 %t2 #1`（`fixmdl.py --rtmpl`）→ 网表就是 `rr11 a1 a2 3.9k`。
    - `VCC`/`VEE` 被导入器做成了 4 个 1 脚“网络名桩”（脚名 `Dummy_VR_Pin`、无符号、无模板、
      无参数），Multisim 拿它当自家 VCC/VEE 电源件去展开 → `Unknown symbol '+' used in
      expression`（元素 `vvee`）。`fixmdl.py --stub` 把坐在轨道上的 2 个桩（x<100）改成真直

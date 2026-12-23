@@ -24,6 +24,7 @@ DO_VT = '--vtmpl' in args
 DO_STUB = '--stub' in args
 NODROP = '--nodrop' in args
 DO_VALSRC = '--valsrc' in args
+DO_RTMPL = '--rtmpl' in args
 src, dst = pos[0], pos[1]
 tree = ET.parse(src)
 root = tree.getroot()
@@ -153,6 +154,27 @@ for ch in (list(elems) if DO_STUB else []):
         ndrop += 1
         print('  %s at x=%s %s' % (nm, x, 'kept' if NODROP else 'dropped'))
 print('stubs -> sources:', nstub, ' dropped:', ndrop)
+
+# ---- 3b. resistors: drop the ".model vres%p r(...)" tail of the template ----
+# Multisim's check rejects it ("Too many arguments for function 'r'"), no
+# matter what the optional TEMP/TC1/TC2/TNOM slots contain.  A plain
+#   r%p %t1 %t2 #1
+# netlists to "rr11 a1 a2 3.9k" and is all a filter needs.
+if DO_RTMPL:
+    n = 0
+    for ch in list(elems):
+        c = ch.find('CiComponent')
+        if c is None:
+            continue
+        t = tpl_item(c)
+        if t is None:
+            continue
+        s = t.attrib.get('String') or ''
+        if 'vres%p' not in s:
+            continue
+        t.attrib['String'] = '&ASCr%p %t1 %t2 #1'
+        n += 1
+    print('resistor templates simplified:', n)
 
 # ---- 4. input source V1: dc 0 / ac 1 (the .cir says "V1 in 0 AC 1") --------
 if DO_VALSRC:
