@@ -9,7 +9,7 @@ XU1 0 n1 o1 vcc vee LM324
 C21 o1 p2 22u
 R21 p2 n2 2k
 R22 n2 o2 13.4k
-XU2 0 n2 o2 vcc vee LM324D
+XU2 n2 0 vcc vee o2 LM324D
 C31 o2 p3 22u
 R31 p3 n3 2k
 R32 n3 o3 13.4k

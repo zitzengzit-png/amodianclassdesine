@@ -10,7 +10,7 @@ XU1 0 n1 po1 vcc vee LM324
 CP21 po1 p2 22u
 RP21 p2 n2 2k
 RP22 n2 po2 13.4k
-XU2 0 n2 po2 vcc vee LM324D
+XU2 n2 0 vcc vee po2 LM324D
 CP31 po2 p3 22u
 RP31 p3 n3 2k
 RP32 n3 po3 13.4k
@@ -18,7 +18,7 @@ XU3 0 n3 po3 vcc vee LM324AD
 RS1 po3 vn 10k
 RS2 noise vn 10k
 RS3 vn s_out 10k
-XU4 0 vn s_out vcc vee LM324N
+XU4 vn 0 vcc vee s_out LM324N
 RF11 s_out a1 7.8k
 RF12 f1 a1 7.8k
 RF13 a1 b1 3.9k
@@ -36,13 +36,13 @@ RF32 f3 a3 4.42k
 RF33 a3 b3 2.21k
 CF31 b3 f3 10n
 CF32 a3 0 64.8n
-XU7 b3 0 f3 vcc vee LM324J
+XU7 0 b3 vcc vee f3 LM324J
 RF41 f3 a4 1550
 RF42 f4 a4 1550
 RF43 a4 b4 776.3
 CF41 b4 f4 10n
 CF42 a4 0 525.43n
-XU8 b4 0 f4 vcc vee LM324M
+XU8 0 b4 vcc vee f4 LM324M
 Rbias f4 0 100k
 Rg fb 0 1k
 Rf fb spk 19k

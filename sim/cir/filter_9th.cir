@@ -10,7 +10,7 @@ R12 o1 a1 7.5k
 R13 a1 b1 3.9k
 C11 b1 o1 10n
 C12 a1 0 22n
-XU2 b1 0 o1 vcc vee LM324D
+XU2 0 b1 vcc vee o1 LM324D
 R21 o1 a2 6.2k
 R22 o2 a2 6.2k
 R23 a2 b2 3.0k
@@ -22,7 +22,7 @@ R32 o3 a3 3.3k
 R33 a3 b3 2.4k
 C31 b3 o3 10n
 C32 a3 0 82n
-XU4 b3 0 o3 vcc vee LM324N
+XU4 0 b3 vcc vee o3 LM324N
 R41 o3 a4 1.2k
 R42 o4 a4 1.2k
 R43 a4 b4 750

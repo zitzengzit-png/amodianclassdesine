@@ -16,7 +16,25 @@ os.makedirs(OUT, exist_ok=True)
 HDR = ["VCC vcc 0 DC 12", "VEE vee 0 DC -12"]
 
 
+SWAP_MODELS = {'LM324D', 'LM324N', 'LM324J', 'LM324M'}
+
+
+def fix_pin_order(lines):
+    """Multisim LM324D/N/J/M have pin order (IN+, IN-, VS+, VS-, OUT) while
+    LM324/A/AD/AN/P use (IN-, IN+, OUT, VS+, VS-).  All lines below are
+    written as:  X<name> <IN-> <IN+> <OUT> vcc vee <model>  -> re-order for
+    the swapped family so that the schematic ends up correctly wired."""
+    out = []
+    for l in lines:
+        p = l.split()
+        if len(p) == 7 and p[0].startswith('X') and p[6] in SWAP_MODELS:
+            l = ' '.join([p[0], p[2], p[1], p[4], p[5], p[3], p[6]])
+        out.append(l)
+    return out
+
+
 def write(name, title, lines):
+    lines = fix_pin_order(lines)
     path = os.path.join(OUT, name)
     with open(path, 'w', encoding='ascii') as f:
         f.write(title + '\n')

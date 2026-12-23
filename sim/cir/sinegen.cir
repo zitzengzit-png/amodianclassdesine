@@ -14,6 +14,6 @@ Cw1 x vp 10n
 Rw2 vp 0 3.9k
 Cw2 vp 0 10n
 XU1 vp fb o vcc vee LM324
-XU2 buf o buf vcc vee LM324D
+XU2 o buf vcc vee buf LM324D
 RL buf 0 10k
 .END
