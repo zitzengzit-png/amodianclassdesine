@@ -85,8 +85,87 @@ Multisim 原理图生成流程：`sim/cir/*.cir` → `multisim.exe <cir>` 自动
    参数见报告。
 6. `sim/课程设计仿真.ms14` 是作者手画的文氏桥（排版参考用）。
 
-## 讨论 / 下一步
+## TODO（待办）
 
-- 按模板继续重排 `filter_9th`、`preamp`、`summer`、`poweramp`、`sinegen`、`system`；
-- （可选）把电位器、语音输入（驻极体话筒）模块也画进原理图；
-- 依据实际焊接情况把 8 阶/9 阶二选一，给出器件容差影响。
+### A. 原理图排版（最优先）
+- [ ] **先看图验收 `sim/preview/filter_8th.png`**：这是按 `sim/课程设计仿真.ms14`（手画文氏桥）的
+      风格重排的样板 —— 9 网格、反馈电阻/电容在上、C2 在下、VCC/VEE 轨、地就近、直角走线。
+      检查：元件是否重叠、标注是否压线、导线是否穿元件/交叉、电源轨与 VS 脚是否对齐、
+      地符号是否贴在引脚下方、每级是否等间距（当前级距 180、块内 45）……不满意就调
+      `tools/ms14xml/relayout_f8d.py` 里的常量（`YMID/YFB/YC1/YC2/YVCC/YVEE/A[]`）重出 PNG 再看。
+- [ ] 把同一套模板推广到其余 6 张（现在仍是“引脚修正后的 Multisim 导入原布局”）：
+      - [ ] `filter_9th.ms14`：第 1 级是 RC + 电压跟随器（R 8.2k→ n0、C 10n→地、运放跟随），
+            后面 4 级 MFB 与 8 阶相同（R_in 7.5/6.2/3.3/1.2 k，R3 3.9/3.0/2.4/750，
+            C2 22/33/82/680 n，C1 10 n）；
+      - [ ] `preamp.ms14`：3 级反相放大（Rin 2 k、Rf 13.4 k、Cin 22 µF）+ 输入电位器位；
+      - [ ] `summer.ms14`：1 个运放 + 3 个 10 k（两路输入、一路反馈）；
+      - [ ] `poweramp.ms14`：LM324 同相 ×20 + BD139/BD140 + 2×1N4148 + 偏置电阻 + 8 Ω；
+      - [ ] `sinegen.ms14`：可直接照 `sim/课程设计仿真.ms14` 的手绘布局摆（R 3.9 k、C 10 n、
+            二极管限幅、输出跟随器）；
+      - [ ] `system.ms14`：57 个元件 / 9 个运放，按 语音→前置(3 级)→求和→8 阶滤波(4 级)→功放→8 Ω
+            排成 1 行（电源轨/地同上），或分 2~3 行（若一行太长）。
+- [ ] 每次重排后必须做的校验（已写好流程）：
+      1) `cw c` 回压 → `verify2.ps1` 打开 → `ReportNetlist` 与重排前逐条比对（应完全相同）；
+      2) `getimage.ps1` 导出 PNG 到 `sim/preview/`，肉眼看排版；
+      3) 看 `render_ascii.py` 的 ASCII 草图/统计（折点数、导线总长）。
+- [ ] 若需要“教科书式”更漂亮的 MFB 图形，可考虑把竖放的 R/C 旋成水平（`relayout_f8d.py`
+      里 `rotate_comp` 已实现，改 XML 的 Transformer 矩阵 + 引脚坐标，已验证网表不变）。
+
+### B. 原理图功能补全（可选）
+- [ ] 电位器符号：前置输入 10 k（0~300×）、功放输入 10 k（0~20×）、振荡器输出 10 k（0~7.6 Vpp）
+      —— 导入器不支持电位器，可试用 COM `ReplaceComponent` 把某电阻换成库里的电位器，
+      或改 .cir/.ms14 手工插入。
+- [ ] 语音输入模块原理图（驻极体话筒 + 10 k 偏置 + 1 µF 耦合 + 10 k 串阻；跳线选择动圈/手机音频）。
+- [ ] 测试点标注 Uo1~Uo6（可用网络标签/文字）。
+
+### C. 文档 / 仿真
+- [ ] `docs/课程设计报告.docx` 里“Multisim 原理图”一节补上新排版后的截图（`sim/preview/*.png`）。
+- [ ] 8 阶 / 9 阶二选一：按实际焊接（E24/E12 标称值、电容组合）做容差敏感度分析（±5%/±10%）。
+- [ ] 若时间允许：补功放瞬态（THD、最大不失真功率）、前置 + 叠加 + 滤波 + 功放的整机瞬态联调图。
+
+## 给下一个会话的提示词（可直接复制）
+
+```
+这是一个模拟电子技术课程设计项目，工作目录 D:\模电课程设计，git 仓库已推到
+https://github.com/zitzengzit-png/amodianclassdesine 。先读 README.md（有指标、目录、
+已知的坑、TODO）。
+
+目前状态：
+1) Python 仿真是完整的（python/ 下 filters.py / ac_study.py / oscillator.py / system_sim.py），
+   指标全部满足（8 阶 4 kHz 衰减 -48.5 dB，9 阶 -54.6 dB）。
+2) Multisim 原理图 7 张在 sim/（filter_8th/filter_9th/preamp/summer/poweramp/sinegen/system）。
+   注意：Multisim 的 SPICE 导入器对“同型号多运放”会互相覆盖，所以每个运放用了不同的
+   LM324 子型号（LM324/LM324D/LM324AD/LM324N/LM324AN/LM324A/LM324J/LM324M/LM324P），
+   且不同子型号引脚顺序不同（LM324D/N/J/M = IN+,IN-,VS+,VS-,OUT；其余 = IN-,IN+,OUT,VS+,VS-），
+   python/build_cir.py 的 fix_pin_order 已自动处理。
+3) 排版：只有 sim/filter_8th.ms14 是按手绘风格重排过的（见 sim/preview/filter_8th.png）；
+   其余 6 张还是 Multisim 导入的自动布局。
+4) .ms14 是压缩 XML，tools/ms14xml/cw.cpp（cw.exe，调用 Database.dll 的 CCompressUtil）
+   可解压(cw d)/回压(cw c)；relayout_f8d.py 是 filter_8th 的重排脚本（改坐标+重算导线折点，
+   并会自动旋转竖放的无源件）；render_ascii.py 可以把 XML 画成 ASCII 草图。
+   真正的看图请用 sim/preview/*.png（Multisim GetCircuitImage 导出的）。
+
+请你：
+- 先看 sim/preview/filter_8th.png，评价这个排版（元件是否重叠、标注压线、导线交叉/穿元件、
+  电源轨和 VS 脚对齐、地符号位置、级间距），直接指出问题并按需要改 relayout_f8d.py 后重出 PNG。
+- 满意后，把同一套模板（9 网格、反馈在上、C2 在下、VCC/VEE 轨、地就近、直角走线）
+  应用到 filter_9th / preamp / summer / poweramp / sinegen / system（system 有 57 元件 9 运放）。
+  每次重排后：cw c 回压 → 用 verify2.ps1 打开并 ReportNetlist 与重排前逐条比对（必须一致）→
+  导出 PNG 到 sim/preview/ → 看图迭代。
+- 完成后更新 README 的 TODO，commit 并 push。
+```
+
+## 重要：常用命令/脚本速查
+
+> 脚本副本放在 `tools/ms14xml/`；实际运行时把它们复制到 `C:\Users\ZZT19\AppData\Local\Temp\ms_work\`
+> （COM/GUI 自动化只认 ASCII 路径，中文路径会崩）。
+
+- `python build_cir.py`（在 python/ 下）→ 生成 sim/cir/*.cir
+- `python run_all_imports.py [名字...]`（在 ms_work）→ 调 Multisim 导入 .cir 并存成 sim/<名字>.ms14
+  （必须等“导入网表进度”对话框消失后再 Ctrl+S，脚本已处理）
+- `tools/ms14xml/cw.exe d x.ms14 x.xml` / `cw.exe c x.xml x.ms14`（压缩包里的 cw.exe 需自己按
+  `cw.cpp` + `db.def` 用 MSVC x86 编译：`lib /def:db.def /machine:x86` + `cl /EHsc cw.cpp /link Database.lib /DELAYLOAD:Database.dll delayimp.lib`）
+- `verify2.ps1 -dir <目录>` → 打开 ms14、EnumComponents、ReportNetlist
+- `getimage.ps1 -ms14 a.ms14 -png a.png` → 导出原理图 PNG
+- `relayout_f8d.py <in.xml> <out.xml>`、`render_ascii.py <x.xml>`、`run_cw.py`（带弹窗自动点掉）
+
