@@ -77,10 +77,17 @@ Multisim 原理图生成流程：`sim/cir/*.cir` → `multisim.exe <cir>` 自动
    - LM324 / LM324A / LM324AD / LM324AN / LM324P：`IN−, IN+, OUT, VS+, VS−`
    - LM324D / LM324N / LM324J / LM324M：`IN+, IN−, VS+, VS−, OUT`
 3. **`.ms14` 是压缩 XML**：`tools/ms14xml/`（`cw.cpp` + `db.def` 调用 NI 自带 `CCompressUtil`）
-   可解压/回压；已用它重排元件坐标与导线（`relayout_f8d.py`）。
-4. **排版现状**：`filter_8th.ms14` 已按其文氏桥草图风格重排（9 网格、反馈在上、C2 在下、
-   VCC/VEE 轨、地就近、直角走线；折点 89→46、导线长 66900→8494，网表逐条一致）。
+   可解压/回压；已用它重排元件坐标与导线（`relayout_f8d.py`（旧版，弃用）、
+   `relayout_f8f.py`（现用）+ `mslib.py`（读写/变换工具））。
+4. **排版现状**：`filter_8th.ms14` 已按教科书式 MFB 低通重排（见 `sim/preview/filter_8th.png`）
+   —— 4 级一行（级距 207）、输入 R 与 R3 在主链上行、R_fb 在上（y=126）、C1 在运放上方（y=198）、
+   C2 竖放下地（y=288 以下）、VCC/VEE 轨在 y=54 / 522、IN+ 就近接地、反馈/输出节点直角走线；
+   折点 66→16、导线总长 8631，整机 1000×1000 图纸内，网表与原导入逐条一致。
    其余 6 张目前仍是“引脚修正后的 Multisim 导入原布局”，待按同一模板重排。
+   重排要点（血泪）：导线连通性在 `.ms14` 里是显式 ID（link ↔ CODPinComp ↔ 结点），
+   坐标只管“画得像不像”；**结点 CODPinComp（Text=网络名 的那个）要 `Hidden="1"`**，
+   否则 Multisim 会在每处留下一堆 4×4 小红点；`GetCircuitImage` 只导出 0..1000 见方的图，
+   所以整机必须摆进 1000×1000；电源/地的“虚拟连接器”符号（`CVirtualConnector`）要一起搬走并隐藏。
 5. 电位器（前置输入 10 k、功放输入 10 k、振荡器输出 10 k）未画进原理图（导入器不支持电位器符号），
    参数见报告。
 6. `sim/课程设计仿真.ms14` 是作者手画的文氏桥（排版参考用）。
@@ -88,11 +95,11 @@ Multisim 原理图生成流程：`sim/cir/*.cir` → `multisim.exe <cir>` 自动
 ## TODO（待办）
 
 ### A. 原理图排版（最优先）
-- [ ] **先看图验收 `sim/preview/filter_8th.png`**：这是按 `sim/课程设计仿真.ms14`（手画文氏桥）的
-      风格重排的样板 —— 9 网格、反馈电阻/电容在上、C2 在下、VCC/VEE 轨、地就近、直角走线。
-      检查：元件是否重叠、标注是否压线、导线是否穿元件/交叉、电源轨与 VS 脚是否对齐、
-      地符号是否贴在引脚下方、每级是否等间距（当前级距 180、块内 45）……不满意就调
-      `tools/ms14xml/relayout_f8d.py` 里的常量（`YMID/YFB/YC1/YC2/YVCC/YVEE/A[]`）重出 PNG 再看。
+- [x] `sim/filter_8th.ms14` 重排完成（`tools/ms14xml/relayout_f8f.py` + `mslib.py`）：
+      已看图验收 `sim/preview/filter_8th.png` —— 4 级一行、反馈在上、C2 下地、VCC/VEE 轨、
+      IN+ 就近接地、标注不压线、无红点；折点 66→16、导线长 8631、网表逐条一致（0 diff）。
+      重出流程：导入 `sim/cir/filter_8th.cir` → `cw d` → `python relayout_f8f.py in.xml out.xml`
+      → `cw c` → `verify2.ps1` 比对网表 → `getimage.ps1` 导 PNG。
 - [ ] 把同一套模板推广到其余 6 张（现在仍是“引脚修正后的 Multisim 导入原布局”）：
       - [ ] `filter_9th.ms14`：第 1 级是 RC + 电压跟随器（R 8.2k→ n0、C 10n→地、运放跟随），
             后面 4 级 MFB 与 8 阶相同（R_in 7.5/6.2/3.3/1.2 k，R3 3.9/3.0/2.4/750，
@@ -108,8 +115,8 @@ Multisim 原理图生成流程：`sim/cir/*.cir` → `multisim.exe <cir>` 自动
       1) `cw c` 回压 → `verify2.ps1` 打开 → `ReportNetlist` 与重排前逐条比对（应完全相同）；
       2) `getimage.ps1` 导出 PNG 到 `sim/preview/`，肉眼看排版；
       3) 看 `render_ascii.py` 的 ASCII 草图/统计（折点数、导线总长）。
-- [ ] 若需要“教科书式”更漂亮的 MFB 图形，可考虑把竖放的 R/C 旋成水平（`relayout_f8d.py`
-      里 `rotate_comp` 已实现，改 XML 的 Transformer 矩阵 + 引脚坐标，已验证网表不变）。
+- [x] “教科书式”MFB 图形：`relayout_f8f.py` 已把 4 级的 R/C 统一成 水平 R_in/R3/R_fb/C1 +
+      竖直 C2（`mslib.rotate_comp` 改 Transformer 矩阵 + 引脚坐标，网表不变）。
 
 ### B. 原理图功能补全（可选）
 - [ ] 电位器符号：前置输入 10 k（0~300×）、功放输入 10 k（0~20×）、振荡器输出 10 k（0~7.6 Vpp）
@@ -167,5 +174,7 @@ https://github.com/zitzengzit-png/amodianclassdesine 。先读 README.md（有�
   `cw.cpp` + `db.def` 用 MSVC x86 编译：`lib /def:db.def /machine:x86` + `cl /EHsc cw.cpp /link Database.lib /DELAYLOAD:Database.dll delayimp.lib`）
 - `verify2.ps1 -dir <目录>` → 打开 ms14、EnumComponents、ReportNetlist
 - `getimage.ps1 -ms14 a.ms14 -png a.png` → 导出原理图 PNG
-- `relayout_f8d.py <in.xml> <out.xml>`、`render_ascii.py <x.xml>`、`run_cw.py`（带弹窗自动点掉）
+- `relayout_f8f.py <in.xml> <out.xml>`（现用排版脚本，读 `mslib.py`）、
+  `relayout_f8d.py <in.xml> <out.xml>`（旧版）、`render_ascii.py <x.xml>`、`run_cw.py`（带弹窗自动点掉）
+- `mslib.py`：`.ms14` 解压 XML 的读写库（符号/引脚/连线/结点、绝对变换、平移/旋转/放标签）
 
