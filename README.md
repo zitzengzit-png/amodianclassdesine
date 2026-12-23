@@ -91,9 +91,13 @@ Multisim 原理图生成流程：`sim/cir/*.cir` → `multisim.exe <cir>` 自动
    导线上看不见了；`GetCircuitImage` 只导出 0..1000 见方的图，所以整机必须摆进 1000×1000；
    电源/地的“虚拟连接器”符号（`CVirtualConnector`）要整体平移（有 root 矩阵改 root，
    没有就平移各子元素），不要隐藏。
-5. 电位器（前置输入 10 k、功放输入 10 k、振荡器输出 10 k）未画进原理图（导入器不支持电位器符号），
+5. **运放 SPICE 模型被压成一行**：SPICE 导入器把 `.SUBCKT` 整段存成单行（换行全变空格），
+   Multisim 一“检查 SPICE 网表”就报 `Invalid parameter name '3'` / `Duplicate subckt node name`
+   / `Illegal node name found ':'` 并退出。用 `tools/ms14xml/fix_lines.py` + `spice_lines.py`
+   把模型文本按 SPICE 语句重新断行（`cw d`→`fix_lines.py`→`cw c`），网表不变。
+6. 电位器（前置输入 10 k、功放输入 10 k、振荡器输出 10 k）未画进原理图（导入器不支持电位器符号），
    参数见报告。
-6. `sim/课程设计仿真.ms14` 是作者手画的文氏桥（排版参考用）。
+7. `sim/课程设计仿真.ms14` 是作者手画的文氏桥（排版参考用）。
 
 ## TODO（待办）
 
