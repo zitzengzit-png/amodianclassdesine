@@ -91,10 +91,20 @@ Multisim 原理图生成流程：`sim/cir/*.cir` → `multisim.exe <cir>` 自动
    导线上看不见了；`GetCircuitImage` 只导出 0..1000 见方的图，所以整机必须摆进 1000×1000；
    电源/地的“虚拟连接器”符号（`CVirtualConnector`）要整体平移（有 root 矩阵改 root，
    没有就平移各子元素），不要隐藏。
-5. **运放 SPICE 模型被压成一行**：SPICE 导入器把 `.SUBCKT` 整段存成单行（换行全变空格），
-   Multisim 一“检查 SPICE 网表”就报 `Invalid parameter name '3'` / `Duplicate subckt node name`
-   / `Illegal node name found ':'` 并退出。用 `tools/ms14xml/fix_lines.py` + `spice_lines.py`
-   把模型文本按 SPICE 语句重新断行（`cw d`→`fix_lines.py`→`cw c`），网表不变。
+5. **“检查 SPICE 网表”报错的三处导入器毛病**（`tools/ms14xml/fix_lines.py` + `spice_lines.py`
+   + `fixsim.py`，流程 `cw d` → `fix_lines.py` → `fixsim.py --res --stub --raw` → `cw c`）：
+   - 导入器把 `.SUBCKT` 整段压成**一行**（换行全变空格），Multisim 检查网表时把正文当节点名读
+     → `Duplicate subckt node name '3'` / `Illegal node name found ':'` / `'is=1e-8'`。
+     `fix_lines.py` 按 SPICE 语句重新断行。**换行必须是“真换行符”**：`ET.write` 会把换行写成
+     XML 实体 `&#10;`，Multisim 不解码它 → 网表里出现字面量 `5&#10`、`.SUBCKT 缺 .ENDS`，
+     所以 `fixsim.py --raw` 最后一步把 `&#10;` 还原成裸换行（原生文件里模型文本就是裸换行）。
+   - 电阻 `CiaParamList` 的可选槽（TEMP/TC1/TC2/TNOM）导入器写了 `0`（原生件是 `1` 和 `27`），
+     模板展开成 `.model vres%p r()` 空括号 → `Too many arguments for function 'r'` /
+     `Expected ')' but instead found ')'` / 13 个电阻全部 “will be ignored”。`fixsim.py --res` 改回 `1/27`。
+   - `VCC`/`VEE` 被导入器做成了 4 个 1 脚“网络名桩”（脚名 `Dummy_VR_Pin`、无符号、无模板、
+     无参数），Multisim 拿它当自家 VCC/VEE 电源件去展开 → `Unknown symbol '+' used in
+     expression`（元素 `vvee`）。`fixsim.py --stub` 给这 4 个桩补上参数（`12.0` / `-12.0`）。
+     试过把每对桩合并成 1 个 2 脚源件 —— **Multisim 直接打不开文件**，别这么干。
 6. 电位器（前置输入 10 k、功放输入 10 k、振荡器输出 10 k）未画进原理图（导入器不支持电位器符号），
    参数见报告。
 7. `sim/课程设计仿真.ms14` 是作者手画的文氏桥（排版参考用）。
