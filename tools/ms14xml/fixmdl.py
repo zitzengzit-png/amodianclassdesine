@@ -122,7 +122,9 @@ print('op-amps unified:', nop)
 # ---- 2. source templates without "+" --------------------------------------
 V_TMPL_DC = '&ASCv%p %t1 %t2 dc #1 ac #3'
 V_TMPL_SIN = '&ASCv%p %t1 %t2 dc #3 ac #13 sin(#3 #1 #5 #7 #9 #11)'
-V_TMPL_STUB = '&ASCv%p %t1 0 dc #1'
+V_TMPL_STUB = '&ASCv%p %t1 0 dc 12'          # literal value: no #N surprises
+V_TMPL_STUB_N = '&ASCv%p %t1 0 dc -12'
+V_TMPL_SINE_LIT = '&ASCv%p %t1 %t2 dc 0 ac 1 sin(0 1 1000 0 0 0)'
 nsrc = 0
 for ch in (list(elems) if DO_VT else []):
     c = ch.find('CiComponent')
@@ -169,7 +171,7 @@ for ch in (list(elems) if DO_STUB else []):
             ET.SubElement(dbl, 'Item', {'Value': v})
             ET.SubElement(par, 'Item', {'Value': '&ASC' + v})
             ET.SubElement(ind, 'Item', {'Value': '1'})
-        set_tmpl(c, slots, V_TMPL_STUB)
+        set_tmpl(c, slots, V_TMPL_STUB if nm == 'vcc' else V_TMPL_STUB_N)
         slots[2][:] = [pl]
         rename_pin(root, cid)
         nstub += 1
@@ -249,8 +251,8 @@ if DO_VSINE:
                 break
         t = tpl_item(v1c)
         if t is not None:
-            t.attrib['String'] = V_TMPL_SIN
-        print('  V1 -> sine source, params copied from V3')
+            t.attrib['String'] = V_TMPL_SINE_LIT
+        print('  V1 -> sine source (literal 1Vpk/1kHz + ac 1)')
 
 # ---- 4. input source V1: dc 0 / ac 1 (the .cir says "V1 in 0 AC 1") --------
 if DO_VALSRC:
