@@ -108,6 +108,10 @@ Multisim 原理图生成流程：`sim/cir/*.cir` → `multisim.exe <cir>` 自动
      无参数），Multisim 拿它当自家 VCC/VEE 电源件去展开 → `Unknown symbol '+' used in
      expression`（元素 `vvee`）。`fixmdl.py --stub` 把坐在轨道上的 2 个桩（x<100）改成真直
      流源（模板 `v%p %t1 0 dc #1`，12 / −12），地面上的 2 个桩原样留着。
+     **坑**：模板里的 `%tN` 是**按端口名**查的（不是第 N 个脚），而导入器把桩脚的
+     `CiPort LocalName` 留空、`PinName` 写成 `Dummy_VR_Pin` → 网表生成器报
+     `模板需要名为"1"的端口, 元件"vcc"上没有此类端口`。改源的同时要把该脚的
+     `CiPort@LocalName` 和 `PinName` 都改成 `1`（`--stub` 里已做）。
      **别删元件**（哪怕只是个桩）——`Elements` 里少一个 `CiComponent`，Multisim 直接打不开文件。
 7. **运放模型文本必须在所有 ET 处理之后“原样写回”**：XML 属性规范化会把属性里的裸换行变成
    空格，所以任何一次 ElementTree 读→写都会把 `.SUBCKT` 文本压平；压平后再想拆行就会把 `*`

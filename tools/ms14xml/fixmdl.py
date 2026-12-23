@@ -146,6 +146,22 @@ for ch in (list(elems) if DO_STUB else []):
             e = ET.SubElement(slots[1], 'CiaSpiceTmpltExprt')
             e.attrib.update({'Class': 'CiaSpiceTmpltExprt', 'String': V_TMPL_STUB})
         slots[2][:] = [pl]
+        # "%t1" is looked up by PORT NAME, and the importer called the stub pin
+        # "Dummy_VR_Pin" -> "template needs a port named 1, component has none".
+        nren = 0
+        for e in root.iter():
+            if e.attrib.get('PortID') == cid and 'PinName' in e.attrib:
+                e.attrib['PinName'] = '&ASC1'
+                if 'PinNumber' in e.attrib:
+                    e.attrib['PinNumber'] = '1'
+                nren += 1
+            # the port itself: native pins carry LocalName "1"/"2"/..., the
+            # importer left it empty -> "%t1" cannot be resolved
+            cp = e.find('CiPort') if e.tag == 'Item' else None
+            if cp is not None and e.attrib.get('CiID') == cid:
+                cp.attrib['LocalName'] = '&ASC1'
+                nren += 1
+        print('    pin renamed -> 1 (%d element(s))' % nren)
         nstub += 1
         print('  %s at x=%s -> dc source (%s)' % (nm, x, val))
     else:
