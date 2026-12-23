@@ -26,6 +26,7 @@ NODROP = '--nodrop' in args
 DO_VALSRC = '--valsrc' in args
 DO_RTMPL = '--rtmpl' in args
 DO_RENNET = '--rennet' in args
+DO_VSINE = '--vsine' in args
 src, dst = pos[0], pos[1]
 tree = ET.parse(src)
 root = tree.getroot()
@@ -222,6 +223,34 @@ if DO_RTMPL:
         t.attrib['String'] = '&ASCr%p %t1 %t2 #1'
         n += 1
     print('resistor templates simplified:', n)
+
+# ---- 3c. input source V1 -> sine 1 Vpk / 1 kHz (+ ac 1) --------------------
+# V1 was an AC-only source (dc 0 / ac 1): nothing to see in a transient or with
+# an oscilloscope.  Take the parameter set + sine template of the VACS source
+# V3 (the "1Vpk 1kHz" one) so both transient and AC analysis work.
+if DO_VSINE:
+    import copy
+    srcpl = None
+    v1c = None
+    for ch in list(elems):
+        c = ch.find('CiComponent')
+        if c is None:
+            continue
+        if nm_of(c) == 'V3':
+            srcpl = plist(c)
+        elif nm_of(c) == 'V1':
+            v1c = c
+    if srcpl is not None and v1c is not None:
+        for sub in attrs_of(v1c):
+            p = sub.find('CiaParamList')
+            if p is not None:
+                sub.remove(p)
+                sub.append(copy.deepcopy(srcpl))
+                break
+        t = tpl_item(v1c)
+        if t is not None:
+            t.attrib['String'] = V_TMPL_SIN
+        print('  V1 -> sine source, params copied from V3')
 
 # ---- 4. input source V1: dc 0 / ac 1 (the .cir says "V1 in 0 AC 1") --------
 if DO_VALSRC:
