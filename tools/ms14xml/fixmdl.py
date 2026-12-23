@@ -25,6 +25,7 @@ DO_STUB = '--stub' in args
 NODROP = '--nodrop' in args
 DO_VALSRC = '--valsrc' in args
 DO_RTMPL = '--rtmpl' in args
+DO_RENNET = '--rennet' in args
 src, dst = pos[0], pos[1]
 tree = ET.parse(src)
 root = tree.getroot()
@@ -58,6 +59,34 @@ def plist(c):
         if p is not None:
             return p
     return None
+
+
+def set_tmpl(c, slots, text):
+    """put a CiaSpiceTmpltExprt with the given template into attribute slot 1"""
+    if list(slots[1]):
+        e = list(slots[1])[0]
+        e.attrib.update({'Class': 'CiaSpiceTmpltExprt', 'String': text})
+    else:
+        e = ET.SubElement(slots[1], 'CiaSpiceTmpltExprt')
+        e.attrib.update({'Class': 'CiaSpiceTmpltExprt', 'String': text})
+
+
+def rename_pin(root, cid):
+    """template %tN is looked up by PORT NAME; the importer left the stub pin
+    nameless (PinName 'Dummy_VR_Pin', CiPort LocalName '') -> name it "1"."""
+    n = 0
+    for e in root.iter():
+        if e.attrib.get('PortID') == cid and 'PinName' in e.attrib:
+            e.attrib['PinName'] = '&ASC1'
+            if 'PinNumber' in e.attrib:
+                e.attrib['PinNumber'] = '1'
+            n += 1
+        cp = e.find('CiPort') if e.tag == 'Item' else None
+        if cp is not None and e.attrib.get('CiID') == cid:
+            cp.attrib['LocalName'] = '&ASC1'
+            n += 1
+    return n
+
 
 
 # ---- 1. op-amps -> LM124A__OPAMP__1 ---------------------------------------
@@ -139,37 +168,39 @@ for ch in (list(elems) if DO_STUB else []):
             ET.SubElement(dbl, 'Item', {'Value': v})
             ET.SubElement(par, 'Item', {'Value': '&ASC' + v})
             ET.SubElement(ind, 'Item', {'Value': '1'})
-        if list(slots[1]):
-            e = list(slots[1])[0]
-            e.attrib.update({'Class': 'CiaSpiceTmpltExprt', 'String': V_TMPL_STUB})
-        else:
-            e = ET.SubElement(slots[1], 'CiaSpiceTmpltExprt')
-            e.attrib.update({'Class': 'CiaSpiceTmpltExprt', 'String': V_TMPL_STUB})
+        set_tmpl(c, slots, V_TMPL_STUB)
         slots[2][:] = [pl]
-        # "%t1" is looked up by PORT NAME, and the importer called the stub pin
-        # "Dummy_VR_Pin" -> "template needs a port named 1, component has none".
-        nren = 0
-        for e in root.iter():
-            if e.attrib.get('PortID') == cid and 'PinName' in e.attrib:
-                e.attrib['PinName'] = '&ASC1'
-                if 'PinNumber' in e.attrib:
-                    e.attrib['PinNumber'] = '1'
-                nren += 1
-            # the port itself: native pins carry LocalName "1"/"2"/..., the
-            # importer left it empty -> "%t1" cannot be resolved
-            cp = e.find('CiPort') if e.tag == 'Item' else None
-            if cp is not None and e.attrib.get('CiID') == cid:
-                cp.attrib['LocalName'] = '&ASC1'
-                nren += 1
-        print('    pin renamed -> 1 (%d element(s))' % nren)
+        rename_pin(root, cid)
         nstub += 1
         print('  %s at x=%s -> dc source (%s)' % (nm, x, val))
     else:
-        if not NODROP:
-            elems.remove(ch)
+        # The other stub sits on the ground net.  It must NOT be netlisted as a
+        # source (-> "Parallel voltage sources found: Vcc_1, Vcc"), and simply
+        # removing the component makes Multisim unable to open the file.
+        # Give it a 1 T-ohm bleeder template instead: electrically invisible.
+        slots = list(attrs_of(c))
+        rail = 'vcc' if nm == 'vcc' else 'vee'
+        set_tmpl(c, slots, '&ASCr%%p %s %%t1 1000000000000' % rail)
+        rename_pin(root, cid)
         ndrop += 1
-        print('  %s at x=%s %s' % (nm, x, 'kept' if NODROP else 'dropped'))
-print('stubs -> sources:', nstub, ' dropped:', ndrop)
+        print('  %s at x=%s neutralised as 1T bleeder (%s)' % (nm, x, rail))
+print('stubs -> sources:', nstub, ' neutralised:', ndrop)
+
+# ---- 3a. rail net names: "vcc"/"vee" make Multisim add its own built-in
+#          VCC/VEE source -> "Parallel voltage sources found: Vcc_1, Vcc".
+#          Rename the nets (CiNode LocalName) so our sources are the only ones.
+if DO_RENNET:
+    ren = {'vcc': 'p12v', 'vee': 'n12v'}
+    nn = 0
+    for e in root.iter():
+        nd = e.find('CiNode') if e.tag == 'Item' else None
+        if nd is None:
+            continue
+        cur = (nd.attrib.get('LocalName') or '').replace('&ASC', '').lower()
+        if cur in ren:
+            nd.attrib['LocalName'] = '&ASC' + ren[cur]
+            nn += 1
+    print('rail nets renamed:', nn)
 
 # ---- 3b. resistors: drop the ".model vres%p r(...)" tail of the template ----
 # Multisim's check rejects it ("Too many arguments for function 'r'"), no
