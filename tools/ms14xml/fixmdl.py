@@ -72,19 +72,19 @@ def set_tmpl(c, slots, text):
         e.attrib.update({'Class': 'CiaSpiceTmpltExprt', 'String': text})
 
 
-def rename_pin(root, cid):
+def rename_pin(root, cid, name='1'):
     """template %tN is looked up by PORT NAME; the importer left the stub pin
-    nameless (PinName 'Dummy_VR_Pin', CiPort LocalName '') -> name it "1"."""
+    nameless (PinName 'Dummy_VR_Pin', CiPort LocalName '') -> name it."""
     n = 0
     for e in root.iter():
         if e.attrib.get('PortID') == cid and 'PinName' in e.attrib:
-            e.attrib['PinName'] = '&ASC1'
+            e.attrib['PinName'] = '&ASC' + name
             if 'PinNumber' in e.attrib:
-                e.attrib['PinNumber'] = '1'
+                e.attrib['PinNumber'] = name
             n += 1
         cp = e.find('CiPort') if e.tag == 'Item' else None
         if cp is not None and e.attrib.get('CiID') == cid:
-            cp.attrib['LocalName'] = '&ASC1'
+            cp.attrib['LocalName'] = '&ASC' + name
             n += 1
     return n
 
@@ -158,36 +158,34 @@ for ch in (list(elems) if DO_STUB else []):
         if e.attrib.get('PortID') == cid and e.attrib.get('Transformer-M20') is not None:
             x = float(e.attrib['Transformer-M20'])
             break
-    if x is not None and x < 100:
-        slots = list(attrs_of(c))
-        val = '12' if nm == 'vcc' else '-12'
-        pl = ET.Element('CiaParamList', {'Class': 'CiaParamList'})
-        dbl = ET.SubElement(pl, 'doubles')
-        ET.SubElement(pl, 'strings')
-        par = ET.SubElement(pl, 'parameters')
-        ind = ET.SubElement(pl, 'paramindicators')
-        for i in range(16):
-            v = val if i == 1 else '0'
-            ET.SubElement(dbl, 'Item', {'Value': v})
-            ET.SubElement(par, 'Item', {'Value': '&ASC' + v})
-            ET.SubElement(ind, 'Item', {'Value': '1'})
-        set_tmpl(c, slots, V_TMPL_STUB if nm == 'vcc' else V_TMPL_STUB_N)
-        slots[2][:] = [pl]
-        rename_pin(root, cid)
+    # Multisim merges the two stubs of one rail into ONE 2-pin part, so both
+    # stubs carry the same 2-pin template and the pins are named 1 (rail) and
+    # 2 (ground):  v%p %t1 %t2 dc 12   ->  "vVCC vcc 0 dc 12".
+    # (A 1-node template like "v%p %t1 0 dc 12" resolves %t1 to whichever of
+    #  the two pins is called "1" - the export came out as "vVEE 0 3 ...".)
+    rail_pin = x is not None and x < 100
+    val = '12' if nm == 'vcc' else '-12'
+    slots = list(attrs_of(c))
+    pl = ET.Element('CiaParamList', {'Class': 'CiaParamList'})
+    dbl = ET.SubElement(pl, 'doubles')
+    ET.SubElement(pl, 'strings')
+    par = ET.SubElement(pl, 'parameters')
+    ind = ET.SubElement(pl, 'paramindicators')
+    for i in range(16):
+        v = val if i == 1 else '0'
+        ET.SubElement(dbl, 'Item', {'Value': v})
+        ET.SubElement(par, 'Item', {'Value': '&ASC' + v})
+        ET.SubElement(ind, 'Item', {'Value': '1'})
+    set_tmpl(c, slots, '&ASCv%%p %%t1 %%t2 dc %s' % val)
+    slots[2][:] = [pl]
+    rename_pin(root, cid, '1' if rail_pin else '2')
+    if rail_pin:
         nstub += 1
-        print('  %s at x=%s -> dc source (%s)' % (nm, x, val))
+        print('  %s at x=%s -> pin 1 (rail), dc %s' % (nm, x, val))
     else:
-        # The other stub sits on the ground net.  It must NOT be netlisted as a
-        # source (-> "Parallel voltage sources found: Vcc_1, Vcc"), and simply
-        # removing the component makes Multisim unable to open the file.
-        # Give it a 1 T-ohm bleeder template instead: electrically invisible.
-        slots = list(attrs_of(c))
-        rail = 'vcc' if nm == 'vcc' else 'vee'
-        set_tmpl(c, slots, '&ASCr%%p %s %%t1 1000000000000' % rail)
-        rename_pin(root, cid)
         ndrop += 1
-        print('  %s at x=%s neutralised as 1T bleeder (%s)' % (nm, x, rail))
-print('stubs -> sources:', nstub, ' neutralised:', ndrop)
+        print('  %s at x=%s -> pin 2 (ground), same template' % (nm, x))
+print('stubs -> rail pins:', nstub, ' ground pins:', ndrop)
 
 # ---- 3a. rail net names: "vcc"/"vee" make Multisim add its own built-in
 #          VCC/VEE source -> "Parallel voltage sources found: Vcc_1, Vcc".
