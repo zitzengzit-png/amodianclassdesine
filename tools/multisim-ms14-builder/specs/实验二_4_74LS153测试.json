@@ -1,0 +1,15 @@
+{
+  "switches": 3,
+  "parts": [
+    {"name": "U1", "role": "chip", "lib": ["CMOS", "74HC_4V", "74HC153N_4V"]},
+    {"name": "X1", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]}
+  ],
+  "nets": {
+    "VCC": ["VCC.VCC", "S1.3", "S2.3", "S3.3", "U1.1C3", "U1.1C1"],
+    "0": ["GND.GND", "S1.1", "S2.1", "S3.1", "U1.1C0", "U1.1C2", "U1.~2G", "U1.2C0", "U1.2C1", "U1.2C2", "U1.2C3"],
+    "A0": ["S1.2", "U1.A"],
+    "A1": ["S2.2", "U1.B"],
+    "EN1": ["S3.2", "U1.~1G"],
+    "Y1": ["U1.1Y", "X1.1"]
+  }
+}

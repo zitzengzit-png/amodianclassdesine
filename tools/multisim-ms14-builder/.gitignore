@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+out/
+*.log
+*Security copy*
+.env
+
+# Keep personal reports and Office temporary files out of ordinary git add.
+*.doc
+*.docx
+*.docm
+*.pdf
+~$*

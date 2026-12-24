@@ -1,0 +1,29 @@
+{
+  "switches": 1,
+  "parts": [
+    {"name": "U1", "role": "chip", "lib": ["CMOS", "74HC_4V", "74HC194N_4V"]},
+    {"name": "U2", "role": "chip", "lib": ["CMOS", "74HC_4V", "74HC194N_4V"]},
+    {"name": "U3", "role": "gate", "lib": ["CMOS", "74HC_4V", "74HC00N_4V"]},
+    {"name": "X1", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X2", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X3", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X4", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X5", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X6", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X7", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]}
+  ],
+  "nets": {
+    "VCC": ["VCC.VCC", "S1.3", "U1.S1", "U2.S1", "U1.~CLR", "U2.~CLR"],
+    "0": ["GND.GND", "S1.1", "U1.S0", "U2.S0", "U1.SR", "U2.SR",
+          "U1.A", "U1.B", "U1.C", "U1.D", "U2.A", "U2.B", "U2.C", "U2.D"],
+    "CLK": ["S1.2", "U1.CLK", "U2.CLK"],
+    "Q1D": ["U1.QD", "X1.1"],
+    "Q1C": ["U1.QC", "X2.1"],
+    "Q1B": ["U1.QB", "X3.1"],
+    "Q1A": ["U1.QA", "U2.SL", "X4.1"],
+    "Q2D": ["U2.QD", "X5.1"],
+    "Q2C": ["U2.QC", "X6.1"],
+    "Q2B": ["U2.QB", "U3.1A", "U3.1B", "X7.1"],
+    "FB": ["U3.1Y", "U1.SL"]
+  }
+}

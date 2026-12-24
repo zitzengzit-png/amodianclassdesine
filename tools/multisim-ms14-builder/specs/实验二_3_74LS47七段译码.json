@@ -1,0 +1,28 @@
+{
+  "switches": 4,
+  "parts": [
+    {"name": "U1", "role": "chip", "lib": ["TTL", "74LS", "74LS47N"]},
+    {"name": "X1", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X2", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X3", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X4", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X5", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X6", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X7", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]}
+  ],
+  "nets": {
+    "VCC": ["VCC.VCC", "S1.3", "S2.3", "S3.3", "S4.3", "U1.~LT", "U1.~RBI", "U1.~BI/RBO"],
+    "0": ["GND.GND", "S1.1", "S2.1", "S3.1", "S4.1"],
+    "A": ["S1.2", "U1.A"],
+    "B": ["S2.2", "U1.B"],
+    "C": ["S3.2", "U1.C"],
+    "D": ["S4.2", "U1.D"],
+    "OA": ["U1.OA", "X1.1"],
+    "OB": ["U1.OB", "X2.1"],
+    "OC": ["U1.OC", "X3.1"],
+    "OD": ["U1.OD", "X4.1"],
+    "OE": ["U1.OE", "X5.1"],
+    "OF": ["U1.OF", "X6.1"],
+    "OG": ["U1.OG", "X7.1"]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "switches": 3,
+  "parts": [
+    {"name": "U1", "role": "chip", "lib": ["CMOS", "74HC_4V", "74HC138N_4V"]},
+    {"name": "X1", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X2", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X3", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X4", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X5", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X6", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X7", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]},
+    {"name": "X8", "role": "probe", "lib": ["Indicators", "PROBE", "PROBE_DIG_RED"]}
+  ],
+  "nets": {
+    "VCC": ["VCC.VCC", "S1.3", "S2.3", "S3.3", "U1.G1"],
+    "0": ["GND.GND", "S1.1", "S2.1", "S3.1", "U1.~G2A", "U1.~G2B"],
+    "C": ["S1.2", "U1.C"],
+    "B": ["S2.2", "U1.B"],
+    "A": ["S3.2", "U1.A"],
+    "Y0": ["U1.Y0", "X1.1"],
+    "Y1": ["U1.Y1", "X2.1"],
+    "Y2": ["U1.Y2", "X3.1"],
+    "Y3": ["U1.Y3", "X4.1"],
+    "Y4": ["U1.Y4", "X5.1"],
+    "Y5": ["U1.Y5", "X6.1"],
+    "Y6": ["U1.Y6", "X7.1"],
+    "Y7": ["U1.Y7", "X8.1"]
+  }
+}
