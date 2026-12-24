@@ -99,6 +99,36 @@ ReplaceComponent(componentName, sectionName, sourceDatabase As MultisimDB,
 
 按文档把 `sourceDatabase` 依次传 0 / 1 / 2 重测电阻三元组：**三种都崩**（`probe_run2.py` +
 `cands_db.txt`，日志 `probe_result.txt`），所以不是枚举值问题。
-结合“只有 3 脚电位器能换成功、2/5/1 脚的全崩”，结论仍是占位件脚数/类型不匹配：
-下一步要按目标脚数造占位件（`base_clean` 有 1 脚 `GND`/`VCC` 可克隆；2 脚/5 脚需用
-`msedit` 改端口），再重试三元组。
+
+## 脚数占位件实验（mkplace.py）——脚数也不是原因
+
+按脚数造了占位件：`P1` 克隆 `GND`（1 脚）、`P2/P3/P4` 克隆 `S1` 后改端口数成 2/3/5 脚，
+再测：
+
+| 占位件 | 三元组 | 结果 |
+|---|---|---|
+| P1 (1 脚) | Sources/POWER_SOURCES/GROUND | ❌ 崩 |
+| P2 (2 脚) | Basic/RESISTOR/RESISTOR_VIRTUAL | ❌ 崩 |
+| P3 (3 脚) | Basic/POTENTIOMETER/POTENTIOMETER_VIRTUAL | ✅ 成功（`[R1]`） |
+| P3 (3 脚) | Basic/RESISTOR/RESISTOR_VIRTUAL | ❌ 崩 |
+| P4 (5 脚, section A) | Analog/OPAMP/LM324N | ❌ 崩 |
+
+所以**不是占位件脚数**：同样是 3 脚占位件，换电位器成功、换电阻就崩。
+再从 PRD 的 Part Miner 表核对名字（`miner.py`）：
+
+```
+Part Miner||RESISTOR||RESISTOR_VIRTUAL
+Part Miner||CAPACITOR||CAPACITOR_VIRTUAL
+Part Miner||POTENTIOMETER||POTENTIOMETER_VIRTUAL
+```
+
+名字和电位器是同构的，也都对 → 结论：**这个 Multisim 14.3 的 `ReplaceComponent` 对
+R/C/运放/电源这些“非开关类”器件不可靠（进程内越界），只有少数器件（如电位器）能换成功**。
+
+## 下一步：绕开 ReplaceComponent
+
+改走“**克隆原生元件**”路线：`sim/课程设计仿真.ms14` 是作者手画的**原生**图纸，里面有真正的
+R、C、LM324D、VCC/VEE、GND（属性/模板/符号都是 Multisim 自己写的，不用替换）。
+做法：以它（或 `base_clean.ms14`）为底板，用 `msedit` 在同文件内克隆这些原生元件、
+改数值（电阻/电容的 `parameters[1]`），再调 builder 的 `wire_net/wire_all`
+（`wire_templates.xml` 是原生连线结构）布线与连通，最后 `netcheck.py` 逐网核对。
