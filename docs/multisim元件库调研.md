@@ -42,4 +42,43 @@ ReplaceComponent(占位元件名, section, MultisimDB, group, family, model, var
 
 型号三元组存在与否直接由 Multisim 自己判定（`tools/multisim-ms14-builder/msapi.ps1`
 就是批量做这件事，然后 `netcheck.py` 用 Multisim 导出的网表逐网核对）。
-下一步用它把上表的 `(group, family, model)` 逐个实测确认，再补 `build.py` 的模拟件角色。
+
+## 实测结果（tools/ms14xml/probe_*.py|ps1|vbs + probe_result.txt）
+
+做法：把 `base_clean.ms14` 的开关 `S1` 克隆成 `P1..Pn` 占位件（和 builder 一样，
+清掉 `OrientationFlip`），再逐条 `ReplaceComponent`；每条用**独立** Multisim 实例 +
+55 s 看门狗（`probe_run.py`），脚本另有 VBScript 版本（`probe_replace.vbs`，绕开 PowerShell
+的 COM 封送）。
+
+只有一条成功、其余全部**进程级崩溃**（不是脚本问题）：
+
+| 三元组 | 结果 |
+|---|---|
+| `Basic / POTENTIOMETER / POTENTIOMETER_VIRTUAL` | ✅ 成功，返回 `[R1]`，`EnumComponents` 里出现 `R1` |
+| `Basic / RESISTOR / RESISTOR_VIRTUAL` | ❌ 进程死 |
+| `Basic / RESISTOR_VIRTUAL / RESISTOR_VIRTUAL` | ❌ 进程死 |
+| `Basic / CAPACITOR / CAPACITOR_VIRTUAL` | ❌ 进程死 |
+| `Analog / OPAMP / LM324N`（section A） | ❌ 进程死 |
+| `Analog / OPAMP / LM324D`（section A） | ❌ 进程死 |
+| `Sources / POWER_SOURCES / VDCP` | ❌ 进程死 |
+| `Sources / SIGNAL_VOLTAGE_SOURCES / VACS` | ❌ 进程死 |
+| `Sources / POWER_SOURCES / GROUND` | ❌ 进程死 |
+| `Basic / RESISTOR / RESISTOR` | ❌ 进程死 |
+
+用 builder 自带的 `build.py` 跑同一份三元组（`spec_r.json`）也得到同样的崩溃：
+
+```
+未经处理的异常: System.AccessViolationException: 尝试读取或写入受保护的内存
+   在 System.Management.Automation.ComInterop.NativeMethods.VariantClear(IntPtr variant)
+   ...
+   ReplaceComponent(...)
+```
+
+**判断**：占位件是从 3 脚开关 `S1` 克隆的；电位器正好也是 3 脚 → 成功；
+电阻/电容/电源 2 脚、运放 5 脚、地 1 脚 → `ReplaceComponent` 在 Multisim 内部崩。
+下一步要做的是**按目标脚数造占位件**（用 `msedit` 的 `put_pin`/端口接口改克隆件的端口数，
+或找 `base_clean` 里 1 脚 `GND`/`VCC` 之类），再重跑这批三元组。
+
+三元组本身是从 PRD 的 "Part Miner" 记录读出来的（形如
+`RS010000..Part Miner..RESISTOR..RESISTOR_VIRTUAL..Passive..Resistor, Fixed`），
+所以 `RESISTOR / RESISTOR_VIRTUAL` 这组名字是对的。

@@ -1,0 +1,11 @@
+P1||Basic|RESISTOR|RESISTOR_VIRTUAL           ok          12s  ﻿start C:\Users\ZZT19\AppData\Local\Temp\ms_work\probe_one.ms14 | opened
+P2||Basic|RESISTOR_VIRTUAL|RESISTOR_VIRTUAL   ok          12s  ﻿start C:\Users\ZZT19\AppData\Local\Temp\ms_work\probe_one.ms14 | opened
+P3||Basic|CAPACITOR|CAPACITOR_VIRTUAL         ok          12s  ﻿start C:\Users\ZZT19\AppData\Local\Temp\ms_work\probe_one.ms14 | opened
+P4||Basic|POTENTIOMETER|POTENTIOMETER_VIRTUAL ok           9s  ﻿start C:\Users\ZZT19\AppData\Local\Temp\ms_work\probe_one.ms14 | opened | P4 <- Basic/POTENTIOMETER/POTENTIOMETER_VIRTUAL => [R1] | saved C:\Users\ZZT19\AppData\Local\Temp\ms_work\probe_one_out.ms14 | P1, P10, P2, P3, P5, P6, P7, P8, P9, R1, S1, S2, S3 | done
+P5|A|Analog|OPAMP|LM324N                      ok          17s  ﻿start C:\Users\ZZT19\AppData\Local\Temp\ms_work\probe_one.ms14 | opened
+P6|A|Analog|OPAMP|LM324D                      ok          12s  ﻿start C:\Users\ZZT19\AppData\Local\Temp\ms_work\probe_one.ms14 | opened
+P7||Sources|POWER_SOURCES|VDCP                ok          13s  ﻿start C:\Users\ZZT19\AppData\Local\Temp\ms_work\probe_one.ms14 | opened
+P8||Sources|SIGNAL_VOLTAGE_SOURCES|VACS       ok          11s  ﻿start C:\Users\ZZT19\AppData\Local\Temp\ms_work\probe_one.ms14 | opened
+P9||Sources|POWER_SOURCES|GROUND              ok          13s  ﻿start C:\Users\ZZT19\AppData\Local\Temp\ms_work\probe_one.ms14 | opened
+P10||Basic|RESISTOR|RESISTOR                  ok          20s  ﻿start C:\Users\ZZT19\AppData\Local\Temp\ms_work\probe_one.ms14 | opened
+ALL DONE
