@@ -25,6 +25,9 @@ STAGES = [
 ]
 RL = ('RL', '100k')
 NST = int(sys.argv[2]) if len(sys.argv) > 2 else 4
+OPT = sys.argv[3].split(',') if len(sys.argv) > 3 else []
+NOSYNC = 'nosync' in OPT          # variant: skip build.sync_refdes()
+PLAINV1 = 'plainv1' in OPT        # variant: V1 keeps the resistor template
 STAGES = STAGES[:NST]
 
 
@@ -65,7 +68,7 @@ clone('R1', RL[0], RL[1])
 c.clone('R1', 'V1')
 for sub in c.components()['V1'][0].find('Attributes'):
     t = sub.find('CiaSpiceTmpltExprt')
-    if t is not None:
+    if t is not None and not PLAINV1:
         t.attrib['String'] = '&ASCv%p %t1 %t2 dc 0 ac 1 sin(0 1 1000 0 0 0)'
     p = sub.find('CiaParamList')
     if p is not None:
@@ -133,7 +136,8 @@ nets['0'] = gnd
 
 print('components:', sorted(c.components()))
 print('nets:', {k: v for k, v in nets.items()})
-build.sync_refdes(c)
 build.wire_all(c, nets)
+if not NOSYNC:
+    build.sync_refdes(c)
 open(out, 'wb').write(ms14.encode(c.tobytes()))
 print('written', out)
