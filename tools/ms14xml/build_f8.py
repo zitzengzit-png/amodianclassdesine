@@ -1,15 +1,13 @@
-﻿"""build_f8b.py <out.ms14> [nst] [opts]: filter_8th, NATIVE parts, HAND-ROUTED
+﻿"""build_f8c.py <out.ms14> [nst] [opts]: filter_8th, native parts, OLD textbook layout
 
-Layout per stage (textbook MFB with the vertical native symbols):
+Same geometry as the earlier relayout_f8f (the drawing style used before):
+  PITCH 207, AX0 108, YM 288 (main line), YC1 198, YFB 126, YVCC 54, YVEE 522,
+  op-amp IN- at AX+63, output node at AX+162 / y=270.
 
-   in -R1- A -R3- B --+--> LM324 --> out
-        |   |          |
-        C2  C1         |
-        |    \--- R2 --+   (feedback rows above)
-       GND
-
-Rows (absolute): input 216, feedback 171, C1 261, A 288, R3 315, main 468,
-VCC rail 54, VEE rail 585.  Stage pitch 207.
+Stage (AX = 108 + 207k), all horizontal symbols taken from the author's file:
+  R_in : (AX-54,288) -> (AX-9,288)      R3   : (AX+9,288) -> (AX+54,288)
+  R_fb : (AX,126)    -> (AX+45,126)     C1   : (AX+45,198) -> (AX+90,198)
+  C2   : (AX,306)    -> (AX,351) vert   op-amp: IN-(AX+63,288) OUT(AX+153,270)
 """
 import sys
 
@@ -57,9 +55,10 @@ def clone(src, new, value=None):
 
 
 for k, st in enumerate(STAGES):
-    for nm, val in st:
-        clone('R1' if nm.startswith('R') else 'C3', nm, val)
-clone('R1', 'RL', '100k')
+    for i, (nm, val) in enumerate(st):
+        src = 'R2' if nm.startswith('R') else ('C3' if i == 3 else 'C1')
+        clone(src, nm, val)          # R horizontal, C1 horizontal, C2 vertical
+clone('R1', 'RL', '100k')            # vertical load resistor
 c.clone('R1', 'V1')
 for sub in c.components()['V1'][0].find('Attributes'):
     t = sub.find('CiaSpiceTmpltExprt')
@@ -104,40 +103,40 @@ def place_pin(name, pin, tx, ty):
     return q
 
 
-STEP = 207
-S0 = 60
-ROW_IN, ROW_C1, ROW_A, ROW_B, ROW_MAIN = 216, 261, 288, 315, 468
-ROW_VCC, ROW_VEE = 54, 585
+PITCH = 207
+AX0 = 108
+YM, YC1, YFB, YVCC, YVEE = 288, 198, 126, 54, 522
+LASTX = AX0 + NST * PITCH
+
+
+def ax_of(k):
+    return AX0 + PITCH * k
+
 
 for k, st in enumerate(STAGES):
-    S = S0 + k * STEP
-    place_pin('U%d' % (k + 1), '1IN-', S + 150, ROW_MAIN)
-    place_pin(st[0][0], '1', S + 72, ROW_IN)        # R1  input
-    place_pin(st[2][0], '1', S + 72, ROW_B)         # R3  main
-    place_pin(st[1][0], '1', S + 117, ROW_IN)       # R2  feedback
-    place_pin(st[3][0], '1', S + 150, ROW_C1)       # C1  feedback
-    c.rotate180(st[4][0])
-    place_pin(st[4][0], '1', S + 27, ROW_A)         # C2  to ground (pin1 right)
-RL = 'RL'
-place_pin(RL, '1', S0 + NST * STEP + 72, ROW_IN)
-place_pin('V1', '1', S0 - 45, ROW_IN)
-place_pin('VCC', 'VCC', S0 + 186, ROW_VCC)
-place_pin('VEE', 'VCC', S0 + 186, ROW_VEE)
+    ax = ax_of(k)
+    place_pin('U%d' % (k + 1), '1IN-', ax + 63, YM)
+    place_pin(st[0][0], '1', ax - 54, YM)      # R_in
+    place_pin(st[2][0], '1', ax + 9, YM)       # R3
+    place_pin(st[1][0], '1', ax, YFB)          # R_fb
+    place_pin(st[3][0], '1', ax + 45, YC1)     # C1
+    place_pin(st[4][0], '1', ax, YM + 18)      # C2 (vertical)
+place_pin('RL', '1', LASTX, YM - 18)
+place_pin('V1', '1', 27, YM)
+place_pin('VCC', 'VCC', 27, YVCC)
+place_pin('VEE', 'VCC', 27, YVEE)
 
-gidx = 0
-for k, st in enumerate(STAGES):
-    p = pins_of(st[4][0])['2']
-    place_pin(gnames[gidx], '1', p[0], p[1] + 45)
-    gidx += 1
-    p = pins_of('U%d' % (k + 1))['1IN+']
-    place_pin(gnames[gidx], '1', p[0] - 36, p[1])
-    gidx += 1
-p = pins_of('V1')['2']
-place_pin(gnames[gidx], '1', p[0], p[1] + 45)
-gidx += 1
-p = pins_of(RL)['2']
-place_pin(gnames[gidx], '1', p[0], p[1] + 45)
-gidx += 1
+gi = 0
+for k in range(NST):
+    ax = ax_of(k)
+    place_pin(gnames[gi], '1', ax, YM + 90)        # C2 ground
+    gi += 1
+    place_pin(gnames[gi], '1', ax + 36, YM - 54)   # 1IN+ ground
+    gi += 1
+place_pin(gnames[gi], '1', 27, YM + 72)            # V1 ground
+gi += 1
+place_pin(gnames[gi], '1', LASTX, YM + 54)         # RL ground
+gi += 1
 
 # ---------------------------------------------------------------- wires -----
 netw = {}
@@ -151,68 +150,70 @@ def junc(net, pt):
     netw.setdefault(net, {'links': [], 'junc': []})['junc'].append(tuple(pt))
 
 
-gn = 0
+gi = 0
 for k, st in enumerate(STAGES):
+    ax = ax_of(k)
+    n = k + 1
     pin = {}
-    for nm in [st[0][0], st[1][0], st[2][0], st[3][0], st[4][0], 'U%d' % (k + 1)]:
+    for nm in [st[0][0], st[1][0], st[2][0], st[3][0], st[4][0], 'U%d' % n]:
         pin[nm] = pins_of(nm)
     r1, r2, r3, c1, c2 = (pin[x] for x in (st[0][0], st[1][0], st[2][0], st[3][0], st[4][0]))
-    u = pin['U%d' % (k + 1)]
-    im, ip, ou, vs1, vs2 = u['1IN-'], u['1IN+'], u['1OUT'], u['VS+'], u['VS-']
-    n = k + 1
+    u = pin['U%d' % n]
+    im, ip, ou = u['1IN-'], u['1IN+'], u['1OUT']
 
-    # node A: R1.2 down to R3.1, R2.2 and C2.1 branch on the horizontal
-    jA = (r1['2'][0], c2['1'][1])
+    # node A at (ax, YM): R_in.2 - R3.1, R_fb.1 up, C2.1 down
+    jA = (ax, YM)
     add('a%d' % n, r1['2'], jA)
     add('a%d' % n, jA, r3['1'])
-    add('a%d' % n, r2['2'], (r2['2'][0], jA[1]), jA)
+    add('a%d' % n, jA, r2['1'])
     add('a%d' % n, jA, c2['1'])
     junc('a%d' % n, jA)
 
-    # node B: R3.2 down then right into IN-, C1.1 branches up
-    jB = (r3['2'][0] + 27, im[1])
-    add('b%d' % n, r3['2'], (r3['2'][0], im[1]), jB)
-    add('b%d' % n, jB, im)
-    add('b%d' % n, jB, (jB[0], c1['1'][1]), c1['1'])
-    junc('b%d' % n, jB)
+    # node B: R3.2 -> IN-, C1.1 drops in from the C1 row
+    add('b%d' % n, c1['1'], (r3['2'][0], c1['1'][1]), r3['2'])
+    add('b%d' % n, r3['2'], im)
 
-    # output node: OUT - C1.2 - R2.1
-    jO = (ou[0], c1['2'][1])
-    add('o%d' % n, c1['2'], jO)
-    add('o%d' % n, jO, ou)
-    add('o%d' % n, jO, (jO[0], r2['1'][1]), r2['1'])
-    junc('o%d' % n, jO)
-    nxt = pins_of(STAGES[k + 1][0][0])['1'] if k < NST - 1 else pins_of(RL)['1']
-    add('o%d' % n, ou, (ou[0] + 18, ou[1]), (ou[0] + 18, nxt[1]), nxt)
+    # output node O at (ax+162, YM-18): C1.2 and R_fb.2 come over on their rows
+    j1 = (ax + 162, YC1)
+    jo = (ax + 162, YM - 18)
+    add('o%d' % n, r2['2'], (j1[0], r2['2'][1]), j1)
+    add('o%d' % n, c1['2'], j1)
+    add('o%d' % n, j1, jo)
+    add('o%d' % n, ou, jo)
+    junc('o%d' % n, j1)
+    junc('o%d' % n, jo)
+    if k < NST - 1:
+        nxt = pins_of(STAGES[k + 1][0][0])['1']
+        add('o%d' % n, jo, (jo[0], nxt[1]), nxt)
+    else:
+        add('o%d' % n, jo, pins_of('RL')['1'])
 
-    add('0', c2['2'], pins_of(gnames[gn])['1'])
-    gn += 1
-    add('0', ip, pins_of(gnames[gn])['1'])
-    gn += 1
+    add('0', c2['2'], pins_of(gnames[gi])['1'])
+    gi += 1
+    add('0', ip, (ip[0], pins_of(gnames[gi])['1'][1]), pins_of(gnames[gi])['1'])
+    gi += 1
 
 v1 = pins_of('V1')
 add('in', v1['1'], pins_of(STAGES[0][0][0])['1'])
-add('0', v1['2'], pins_of(gnames[gn])['1'])
-gn += 1
-rl = pins_of(RL)
-add('0', rl['2'], pins_of(gnames[gn])['1'])
-gn += 1
+add('0', v1['2'], pins_of(gnames[gi])['1'])
+gi += 1
+rl = pins_of('RL')
+add('0', rl['2'], pins_of(gnames[gi])['1'])
+gi += 1
 
 vccp = pins_of('VCC')['VCC']
-xs = [pins_of('U%d' % (k + 1))['VS+'][0] for k in range(NST)]
-add('vcc', vccp, (xs[-1], vccp[1]))
+add('vcc', vccp, (pins_of('U%d' % NST)['VS+'][0], vccp[1]))
 for k in range(NST):
     q = pins_of('U%d' % (k + 1))['VS+']
     add('vcc', q, (q[0], vccp[1]))
-    if k:
+    if q[0] != vccp[0]:
         junc('vcc', (q[0], vccp[1]))
 veep = pins_of('VEE')['VCC']
-xs = [pins_of('U%d' % (k + 1))['VS-'][0] for k in range(NST)]
-add('vee', veep, (xs[-1], veep[1]))
+add('vee', veep, (pins_of('U%d' % NST)['VS-'][0], veep[1]))
 for k in range(NST):
     q = pins_of('U%d' % (k + 1))['VS-']
     add('vee', q, (q[0], veep[1]))
-    if k:
+    if q[0] != veep[0]:
         junc('vee', (q[0], veep[1]))
 
 # ---------------------------------------------------------------- nets ------
@@ -220,9 +221,9 @@ nets = {'in': ['V1.1', STAGES[0][0][0] + '.1']}
 gnd = []
 for k, st in enumerate(STAGES):
     n = k + 1
-    nets['a%d' % n] = [st[0][0] + '.2', st[1][0] + '.2', st[2][0] + '.1', st[4][0] + '.1']
+    nets['a%d' % n] = [st[0][0] + '.2', st[1][0] + '.1', st[2][0] + '.1', st[4][0] + '.1']
     nets['b%d' % n] = [st[2][0] + '.2', st[3][0] + '.1', 'U%d.1IN-' % n]
-    nets['o%d' % n] = [st[3][0] + '.2', st[1][0] + '.1', 'U%d.1OUT' % n,
+    nets['o%d' % n] = [st[3][0] + '.2', st[1][0] + '.2', 'U%d.1OUT' % n,
                        STAGES[k + 1][0][0] + '.1' if k < NST - 1 else 'RL.1']
     gnd += [st[4][0] + '.2', 'U%d.1IN+' % n]
 nets['vcc'] = ['VCC.VCC'] + ['U%d.VS+' % i for i in range(1, NST + 1)]
@@ -250,7 +251,7 @@ open(out, 'wb').write(ms14.encode(c.tobytes()))
 print('written', out)
 
 if 'ascii' in OPTS:
-    X0, X1, Y0, Y1, SX, SY = 0, 1080, 0, 640, 9, 18
+    X0, X1, Y0, Y1, SX, SY = 0, 1080, 0, 600, 9, 18
     W, H = (X1 - X0) // SX + 2, (Y1 - Y0) // SY + 2
     grid = [[' '] * W for _ in range(H)]
 
@@ -275,5 +276,5 @@ if 'ascii' in OPTS:
             put(x, y, '#', True)
     for nm, (pp, rect) in geoall.items():
         put((rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2, nm[0], True)
-    for row in grid[::-1]:
+    for row in grid:
         print('|' + ''.join(row) + '|')
