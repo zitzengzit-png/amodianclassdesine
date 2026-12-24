@@ -188,3 +188,15 @@ R、C、LM324D、VCC/VEE、GND（属性/模板/符号都是 Multisim 自己写�
 
 旧的导入件改名 `sim/filter_8th_imported.ms14` 留档；`sim/filter_8th.ms14` 换成这一版，
 预览图 `sim/preview/filter_8th.png` 由 Multisim `GetCircuitImage` 重新导出（2927×1037）。
+
+## 手排布线（build_f8.py，2026-06-24）
+
+自动布线器（`build.wire_all`）在级距 207 下会“走不通：网络 a2 引脚 (55,42)”，且出来的线绕。
+改为手排：
+
+- 放置用 `place_pin(comp, pin, x, y)`：先放到 (0,0) 读引脚偏移，再按目标坐标放，引脚就落在指定格点（9 的倍数会吸附）。
+- 布线用 `c.wire_net(net, {(x,y):(pid,conn)}, links, junctions)`：`links` 每段是点列，**两端必须是引脚或结点**；`junctions` 是三岔点。自己保证直角、无穿越异网引脚。
+- 版式（级距 207，S0=60）：输入行 216、反馈 R 行 216（x=S+117）、R3 315、A 行 288、C1 261、主行 468、VCC 轨 54、VEE 轨 585；C2 用 `rotate180` 让 pin1 朝右挂在 A 行，pin2 直接落到 GND（下 45）。
+- 每级 2 个 GND 符号（C2 一个、1IN+ 一个），V1 和 RL 各一个，共 10 个 `GND1..GND10`。
+- 不要调 `build.sync_refdes()`：与 V1 模板改动同时存在时 Multisim 打开即崩（GUI 复现）。显式 `Output="&ASCRxx"` 已由 clone 写好，不需要它。
+- 验证：COM `OpenFile` + `ReportNetlist(true,0,f)` 逐网核对 + `tools/ms14xml/guitest.py` 直接起 GUI 看窗口标题，比 COM 可靠。
