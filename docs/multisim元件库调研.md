@@ -132,3 +132,28 @@ R、C、LM324D、VCC/VEE、GND（属性/模板/符号都是 Multisim 自己写�
 做法：以它（或 `base_clean.ms14`）为底板，用 `msedit` 在同文件内克隆这些原生元件、
 改数值（电阻/电容的 `parameters[1]`），再调 builder 的 `wire_net/wire_all`
 （`wire_templates.xml` 是原生连线结构）布线与连通，最后 `netcheck.py` 逐网核对。
+
+## 原生图纸 `sim/课程设计仿真.ms14` 的元件清单（`wien_info.py` / `wien_info2.py`）
+
+文件共 19 个元件（`Elements` 100 个子项），可直接克隆的原生件：
+
+| 元件 | 脚 | 脚名 | SPICE 模板 | 参数/模型 |
+|---|---|---|---|---|
+| `U1..U4` LM324 | 5 | `1IN+ 1IN- VS+ VS- 1OUT` | `x%p_a %t1IN+ %t1IN- %tVS+ %tVS- %t1OUT %m` | 模型 `LM224_6__OPAMP__1`（CiID 239935584） |
+| `R1..R7` 电阻 | 2 | `2, 1` | `r%p %t1 %t2 #1 vres%p %v4?TEMP=#5%v:%v;  .model vres%p r(%v6?TC1=#7%v:%v; …)` | `parameters` 12 槽，**5/11 槽 = 27**（TEMP/TNOM），`doubles` 空 |
+| `C1..C4` 电容 | 2 | `2, 1` | `c%p %t1 %t2 #1 %v4?IC=#5%v:%v;` | `parameters` = `0, 10n, 0, 0, 0, 0.0`，末位 indicator 0 |
+| `VCC` / `VEE` 电源 | 1 | `VCC` | `VCC%p  %tVCC 0 dc #0` | 参数 `12.0` / `-12.0` |
+| 地（名字是 `0`）×4 | 1 | `1` | （无模板，符号件） | — |
+| `D1/D2` 二极管 | 2 | `A, K` | `d%p %tA %tK %m` | 模型 `1N4007__DIODE__1` |
+| `R5` 电位器 | 3 | `1, 2, 3` | 交互式模板 | 参数 `0,0,0,5` |
+| `XSC1` 示波器 | 6 | `1..6` | — | 仪器 |
+
+注意两点：
+1. 原生电阻的模板**也带** `.model vres%p r(...)` 尾巴，但参数槽是 `27`（不是导入器的全 0）——
+   这台 Multisim 对“原生件”是认这个模板的；
+2. 原生文件里没有正弦源：输入源打算克隆 `VCC`（1 脚，脚名 `VCC`）后把模板改成
+   `V%p %tVCC 0 dc 0 ac 1 sin(0 1 1000 0 0 0)`（1 kHz / 2 Vpp + AC 1）。
+
+下一步：写 `build_f8.py`——以该文件为底板，删掉原元件（保留两个 CiModel），
+克隆 13 个电阻 / 8 个电容 / 4 个运放 / VCC / VEE / 若干地 / 1 个正弦源，
+改名 + 设值 + 摆放，再用 builder 的 `route`/`wire_all` 走线，`netcheck.py` 逐网核对。
