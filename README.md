@@ -47,11 +47,19 @@ tools/ms14xml/          .ms14(=压缩 XML) 的解压/压缩与重排脚本
 cd python
 python filters.py         # 滤波器级参数与指标表
 python ac_study.py        # 全部交流仿真 + docs/figs/*.png, *.csv
+python fig_modules.py     # 每个模块的原理图(schemdraw) + 与 SciPy 巴特沃斯原型对照
 python oscillator.py      # 振荡器环路增益 + 瞬态(频率/幅度/THD)
 python system_sim.py      # 滤波测试表 + 1k/4k 瞬态频谱 + 整机幅频
 python build_cir.py       # 生成 sim/cir/*.cir
 python make_report.py     # 生成 docs/课程设计报告.docx
 ```
+
+仿真工具链：numpy/scipy（改进节点法 MNA + `scipy.signal` 原型对照）、schemdraw（原理图）、
+matplotlib（曲线）。逐模块「原理图 + 性能」清单见 `docs/模块性能汇总.md`
+（原理图 `docs/figs/fig_*_sch.png`，性能 `docs/figs/fig_*_bode.png` / `fig_*_transient.png` /
+`fig_*_wave.png`，交叉验证 `fig_filter_scipy.png`：8 阶最大偏差 0.03 dB、9 阶 0.68 dB）。
+本机装不上 ngspice（SourceForge/conda 的二进制被 403 挡、PyPI 无带 DLL 的包），PySpice 只能装
+Python 层，故 SPICE 级数值由自写 MNA 求解，并用 SciPy 结果做独立校验。
 
 Multisim 原理图生成流程：`sim/cir/*.cir` → `multisim.exe <cir>` 自动导入 → 另存为 `.ms14`
 （导入要等“导入网表进度”对话框消失后再保存，否则只有元件没有连线）。
