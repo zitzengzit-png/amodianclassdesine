@@ -157,3 +157,34 @@ R、C、LM324D、VCC/VEE、GND（属性/模板/符号都是 Multisim 自己写�
 下一步：写 `build_f8.py`——以该文件为底板，删掉原元件（保留两个 CiModel），
 克隆 13 个电阻 / 8 个电容 / 4 个运放 / VCC / VEE / 若干地 / 1 个正弦源，
 改名 + 设值 + 摆放，再用 builder 的 `route`/`wire_all` 走线，`netcheck.py` 逐网核对。
+
+## 第一版：用原生件重建 `sim/filter_8th.ms14`（`tools/ms14xml/build_f8.py`）
+
+做法（`python build_f8.py out.ms14 [级数]`）：
+
+1. 底板 = `sim/课程设计仿真.ms14`（保留它带来的 `LM224_6__OPAMP__1` 模型）；
+2. `msedit.Circuit.clone` 克隆原生件：`R1`→13 个电阻、`C3`→8 个电容、`VCC`/`VEE` 电源、
+   原生地符号→`GND1..4`、4 个原生 LM324 沿用 `U1..U4`；只改 `parameters[1]` 设数值；
+3. 输入源：**克隆一个电阻**再把它自己的 SPICE 模板改成
+   `v%p %t1 %t2 dc 0 ac 1 sin(0 1 1000 0 0 0)`（不能克隆 `VCC` —— 那是电源件，会把
+   所连网络强行并进 VCC 网，第一次试就是这样把 `in` 并到 VCC 上的）；
+4. 摆位（4 级一排，X0=50、级距 225；R1/R3/R2 在左、C1 在右上、C2 在下、运放在中）；
+5. `build.wire_all(c, nets)` 用 builder 的路由器生成原生导线 + 结点
+   （nets 用 `"a1": ["R11.2","R12.2","R13.1","C12.1"]` 这种引脚列表）；
+6. `build.sync_refdes(c)` 同步位号，`ms14.encode` 输出。
+
+第一版已生成并被 Multisim 打开，`ReportNetlist` 核对（文本）：
+
+| 报告网络 | 引脚 | 对应 |
+|---|---|---|
+| 17 | `V1.1, R11.1` | in ✓（已不再并到 VCC） |
+| 16 | `R11.2, R12.2, R13.1, C12.1` | a1 ✓ |
+| 10 | `C11.1, R13.2, U1A.1IN-` | b1 ✓ |
+| 9 | `C11.2, R12.1, U1A.1OUT, R21.1` | o1 ✓ |
+| 17/12/4 … | 同构 a2/b2/o2、a3/b3/o3、a19/o4 | ✓ |
+| `VCC` | `VCC` + 4×`VS+` | ✓ |
+| `VEE` | `VEE` + 4×`VS-` | ✓ |
+| `0` | `V1.2, C12.2, C22.2, C32.2, C42.2, RL.2, 4×1IN+, GND1, GND2` | ✓ |
+
+旧的导入件改名 `sim/filter_8th_imported.ms14` 留档；`sim/filter_8th.ms14` 换成这一版，
+预览图 `sim/preview/filter_8th.png` 由 Multisim `GetCircuitImage` 重新导出（2927×1037）。
