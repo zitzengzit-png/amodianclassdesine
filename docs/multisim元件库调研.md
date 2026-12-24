@@ -82,3 +82,23 @@ ReplaceComponent(占位元件名, section, MultisimDB, group, family, model, var
 三元组本身是从 PRD 的 "Part Miner" 记录读出来的（形如
 `RS010000..Part Miner..RESISTOR..RESISTOR_VIRTUAL..Passive..Resistor, Fixed`），
 所以 `RESISTOR / RESISTOR_VIRTUAL` 这组名字是对的。
+
+## 官方 API 文档怎么说（本机 `Multisim.chm` 解出来的）
+
+`hh.exe -decompile` 解包安装目录里的 `Multisim.chm`（5502 个页面），`ReplaceComponent.html`：
+
+```
+ReplaceComponent(componentName, sectionName, sourceDatabase As MultisimDB,
+                 sourceGroup, sourceFamily, sourceName, modelName) As String
+```
+
+- `sectionName` 多段器件才填，否则 `""`；
+- `sourceDatabase` 是枚举 `MultisimDB`，取值 `MultisimCorporateDB / MultisimMasterDB / MultisimUserDB`；
+- 第 7 个参数是 **modelName**（不是 variant），空串 = 用默认型号；
+- 文档备注：*"it is recommended that a component be replaced with another of the same type"*。
+
+按文档把 `sourceDatabase` 依次传 0 / 1 / 2 重测电阻三元组：**三种都崩**（`probe_run2.py` +
+`cands_db.txt`，日志 `probe_result.txt`），所以不是枚举值问题。
+结合“只有 3 脚电位器能换成功、2/5/1 脚的全崩”，结论仍是占位件脚数/类型不匹配：
+下一步要按目标脚数造占位件（`base_clean` 有 1 脚 `GND`/`VCC` 可克隆；2 脚/5 脚需用
+`msedit` 改端口），再重试三元组。
